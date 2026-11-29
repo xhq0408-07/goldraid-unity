@@ -1,0 +1,24 @@
+name: Get Unity ALF
+
+on:
+  workflow_dispatch:
+
+jobs:
+  alf:
+    runs-on: ubuntu-latest
+    container:
+      image: unityci/editor:ubuntu-2022.3.20f1-android-4.0.0
+      options: --user root
+    steps:
+      - name: Create manual activation file
+        run: |
+          /opt/unity/Editor/Unity \
+            -quit -batchmode -nographics -logFile - \
+            -createManualActivationFile || true
+          ls -la *.alf || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unity-alf
+          path: "*.alf"
+          if-no-files-found: error
