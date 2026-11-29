@@ -3,46 +3,41 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Unity
-        uses: game-ci/unity-installer@v4
+      - uses: actions/checkout@v4
         with:
-          version: 2022.3.20f1
-          license: personal
+          lfs: true
 
-      - name: Cache Unity
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
-          path: |
-            Library
-            Temp
-          key: unity-${{ runner.os }}-${{ hashFiles('Packages/**', 'Assets/**') }}
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            unity-${{ runner.os }}-
+            Library-Android-
+            Library-
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
-          ndk: r23b
+          unityVersion: 2022.3.20f1
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildMethod: GoldRaid.BuildPlayer.BuildAndroid
+          allowDirtyBuild: true
 
-      - name: Build APK
-        run: |
-          export ANDROID_SDK_ROOT=$(echo $ANDROID_SDK_ROOT)
-          /opt/unity/Editor/Unity -quit -batchmode -nographics -noUpm \
-            -projectPath . \
-            -executeMethod GoldRaid.BuildPlayer.BuildAndroid
-          ls -la GoldRaid.apk
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: goldraid-apk
-          path: GoldRaid.apk
+          path: build/Android/*.apk
+          if-no-files-found: warn
