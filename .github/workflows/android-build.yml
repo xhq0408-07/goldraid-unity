@@ -1,0 +1,46 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Unity
+        uses: game-ci/unity-cache@v3
+
+      - name: Setup Unity 2022.3.20f1 (Personal License)
+        uses: game-ci/unity-setup@v5
+        with:
+          version: 2022.3.20f1
+          license: personal
+          target: Android
+
+      - name: Install JDK + Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          ndk: r23b
+
+      - name: Build APK
+        run: |
+          export ANDROID_SDK_ROOT=$(echo $ANDROID_SDK_ROOT)
+          /opt/unity/Editor/Unity -quit -batchmode -nographics -noUpm \
+            -projectPath . \
+            -executeMethod GoldRaid.BuildPlayer.BuildAndroid
+          ls -la GoldRaid.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldraid-apk
+          path: GoldRaid.apk
